@@ -2,7 +2,7 @@
 // components/SocketChat.tsx
 import { useState, useEffect, useRef } from "react";
 import IconButton from "@/components/IconButton";
-import { Aperture, Keyboard, Mic } from "lucide-react";
+import { Aperture, ArrowDown, Keyboard, Mic } from "lucide-react";
 import QASectionCard from "@/components/QASectionCard";
 import DeleteConfirmModal from "@/components/DeleteConfirmModal";
 import AppNavbar from "@/components/AppNavbar";
@@ -42,6 +42,10 @@ const SocketChat = () => {
   const [showTextInput, setShowTextInput] = useState(false);
 
   const [isRecording, setIsRecording] = useState(false);
+
+  // When on, the chat list follows new messages and streamed text to the bottom
+  const [autoScroll, setAutoScroll] = useState(true);
+  const contentRef = useRef<HTMLDivElement>(null);
 
   const [showNavbar, setShowNavbar] = useState(true);
   const lastScrollY = useRef(0);
@@ -137,6 +141,13 @@ const SocketChat = () => {
     });
   }, [socket]);
 
+  // Scroll to the newest content whenever the stream changes (new chat or new text)
+  useEffect(() => {
+    if (!autoScroll) return;
+    const el = contentRef.current;
+    if (el) el.scrollTo({ top: el.scrollHeight, behavior: "auto" });
+  }, [activeStream, autoScroll]);
+
   const sendMessage = () => {
     if (socket) {
       // setMarkdown("");
@@ -172,7 +183,10 @@ const SocketChat = () => {
         <AppNavbar />
       </div>
       {/* Scrollable QA Content */}
-      <div className="pt-[64px] flex-1 overflow-y-auto p-2 scrollbar-thin scrollbar-thumb-gray-700 scrollbar-track-gray-900">
+      <div
+        ref={contentRef}
+        className="pt-[64px] flex-1 overflow-y-auto p-2 scrollbar-thin scrollbar-thumb-gray-700 scrollbar-track-gray-900"
+      >
         {Object.entries(activeStream).map(([id, data]) => (
           <QASectionCard
             key={id}
@@ -223,6 +237,12 @@ const SocketChat = () => {
               icon={Keyboard}
               onClick={() => setShowTextInput(true)}
               variant="secondary"
+              size="medium"
+            />
+            <IconButton
+              icon={ArrowDown}
+              onClick={() => setAutoScroll((prev) => !prev)}
+              variant={autoScroll ? "primary" : "secondary"}
               size="medium"
             />
           </motion.div>
